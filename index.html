@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>اختبار القراءة – الفصل الأول</title>
+<meta name="claude:search" content="An English reading test with an unseen passage and chapter one questions. Students shade answers with a finger on a bubble sheet beside the questions, then see their score. Also called an OMR practice quiz.">
+<style>
+:root{color-scheme:light;--bg:#f6f7fb;--paper:#fff;--ink:#17203a;--omr:#b8295c;--tint:#fdeef3;--line:#dde1ec;--ok:#137a4b;--bad:#c62828;--lead:#202a44}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151f;--paper:#1b1f2c;--ink:#e8eaf2;--omr:#f0709c;--tint:#2b1d2a;--line:#343a4d;--ok:#4cc38a;--bad:#ff7b72;--lead:#dfe4f5}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151f;--paper:#1b1f2c;--ink:#e8eaf2;--omr:#f0709c;--tint:#2b1d2a;--line:#343a4d;--ok:#4cc38a;--bad:#ff7b72;--lead:#dfe4f5}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--paper)}
+header{border-bottom:3px solid var(--omr)}
+footer{border-top:1px solid var(--line)}
+h1{font-size:16px;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid orange;outline-offset:1px}
+.btn{background:var(--omr);color:var(--paper);border:0;border-radius:8px;padding:10px 16px;font-weight:bold}
+main{flex:1;min-height:0;display:flex;direction:ltr;width:100%;max-width:820px;margin:auto}
+#qs,#sheet{overflow-y:auto;overscroll-behavior:contain;position:relative}
+#qs{flex:1;min-width:0;padding:8px 10px 45vh;font-size:14px;line-height:1.6}
+#sheet{width:156px;flex:none;background:var(--tint);border-left:2px solid var(--omr);padding-bottom:45vh}
+h2{font-size:15px;color:var(--omr);margin:14px 0 6px}
+.passage{background:var(--paper);border-radius:8px;padding:10px;font-family:Georgia,serif;font-size:15px}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}
+.q b{display:block;margin-bottom:4px}
+.q div{padding:1px 4px;border-radius:4px}
+.q .right{color:var(--ok);font-weight:bold}
+.q .wrong{color:var(--bad);text-decoration:line-through}
+.row{display:grid;grid-template-columns:22px repeat(4,32px);align-items:center;justify-content:center;height:42px;border-bottom:1px solid var(--line)}
+.row.now{background:var(--paper)}
+.num{background:none;border:0;padding:0;font-size:12px;font-weight:bold}
+.bub{width:32px;height:40px;padding:0;border:0;background:none;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.bub span,.bub canvas{grid-area:1/1;width:30px;height:30px;border-radius:50%}
+.bub span{border:2px solid var(--omr);background:#fff;color:#b8295c;display:grid;place-items:center;font-size:12px}
+.bub canvas{position:relative}
+#read{direction:ltr;flex:none;max-height:32vh;overflow-y:auto;width:100%;max-width:820px;margin:auto;padding:6px 10px;border-bottom:2px solid var(--omr);background:var(--paper);font:14px/1.55 Georgia,serif}
+#read[hidden]{display:none}
+.tool{border:1px solid var(--omr);background:none;border-radius:8px;padding:8px 10px;font-size:13px}
+.tool[aria-pressed="true"]{background:var(--omr);color:var(--paper)}
+.bub.right span{box-shadow:0 0 0 3px var(--ok)}
+.bub.wrong span{box-shadow:0 0 0 3px var(--bad)}
+@media(min-width:600px){#sheet{width:200px}#qs{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<button class="tool" id="pen" type="button" aria-pressed="true">✏️ قلم</button>
+<button class="tool" id="rubber" type="button" aria-pressed="false">🧽 ممحاة</button>
+<button class="tool" id="toggle" type="button">إخفاء القطعة</button>
+</div>
+<span id="count" aria-live="polite"></span>
+</header>
+<section id="read" aria-label="Unseen passage"></section>
+<main>
+<div id="qs" dir="ltr"></div>
+<div id="sheet" aria-label="ورقة الإجابة"></div>
+</main>
+<footer>
+<span id="msg" role="status">ظلّل بإصبعك مثل القلم، وللمسح اختار الممحاة.</span>
+<button class="btn" id="go" type="button">تسليم</button>
+</footer>
+<script>
+"use strict";
+// In every question the FIRST option is the correct one; options are shuffled on screen.
+const parts=[
+{title:"Part 1: Unseen passage",passage:"Lina and Omar were classmates who often missed important points during long lectures. At first, they exchanged photos of their notes by message, but the pictures were hard to read and easy to lose. In their third year, they built a small website where students could upload notes and search them by subject. Only twelve people used it in the first month. Instead of paying for advertisements, the two friends asked those users what was missing. Most of them wanted a phone version and a way to correct mistakes in the notes. Lina improved the design, while Omar wrote the code. Within a year, more than three thousand students had joined. Omar says their success did not come from clever technology. It came from listening carefully to the people who used the site every day.",
+qs:[
+["What is the main idea of the passage?","A website succeeded by listening to its users","Advertising is the key to success","Students should not take notes","Phones are better than computers"],
+["Why were the photos of notes a problem?","They were hard to read and easy to lose","They were too expensive","The teacher did not allow them","They could not be sent"],
+["How many people used the site in the first month?","Twelve","Twenty","Three hundred","Three thousand"],
+["Who wrote the code?","Omar","Lina","A teacher","A company"],
+["The word “exchanged” is closest in meaning to:","shared with each other","deleted","bought","hid"]]},
+{title:"Part 2: Chapter 1 comprehension",qs:[
+["The author probably wrote the article in order to ___.","tell the story of YouTube’s success","explain how to create a start-up","share his opinion about Chen and Hurley","describe how people share videos online"],
+["Chen and Hurley ___.","sold YouTube for $1.65 billion","spent over $1 billion building YouTube","bought YouTube for over $1 billion","sold YouTube for $1.54 billion"],
+["Steve Chen is ___.","an engineer","an artist","a student","a teacher"],
+["Chad Hurley is ___.","an artist","an investor","an engineer","a programmer"],
+["They got the idea for YouTube because they ___.","wanted to share videos from a dinner party","enjoyed working together at PayPal","had received bonuses","needed new jobs"],
+["Two reasons YouTube is successful are that ___.","it’s easy to use and came at the right time","it’s viral and it sells music","it has everything and gives to charity","it’s the only video website and it’s new"],
+["Where was Steve Chen born?","Taiwan","California","Pennsylvania","Illinois"],
+["What did Hurley design for PayPal?","The logo","The website","The video player","The payment system"]]},
+{title:"Part 3: Vocabulary",qs:[
+["user-oriented means:","designed with users’ needs in mind","owned by its users","paid for by users","used only once"],
+["bandwidth means:","how much information can be sent at once","the size of a screen","a group of musicians","the price of the Internet"],
+["A start-up is:","a new company, especially an Internet one","an old factory","a computer button","a business loan"],
+["e-commerce means:","business done on the Internet","electronic mail","online games","computer repair"],
+["viral means:","becoming popular very quickly online","very expensive","slow to grow","hard to use"],
+["sustainable means:","able to continue for a long time","very small","free of charge","easy to copy"]]},
+{title:"Part 4: Compound nouns",qs:[
+["When I checked the ___ on that laptop, it wasn’t as expensive as I had expected.","price tag","fine art","video player","high school"],
+["Alan reads the news daily to keep up with ___.","current events","music videos","free time","price tags"],
+["What do you like to do in your ___?","free time","price tag","bachelor’s degree","current events"],
+["Kim wants a ___ at the computer store to get discounts.","part-time job","fine art","video player","high school"],
+["I have a ___ in psychology.","bachelor’s degree","financial consultant","schoolteacher","price tag"],
+["Choose the correct spelling:","bookmark","book mark","book-mark","book’s mark"],
+["Choose the correct spelling:","search engine","searchengine","search-en-gine","search’s engine"],
+["Choose the correct spelling:","three-year-old","threeyearold","three yearold","threeyear old"]]},
+{title:"Part 5: Main ideas (Chapter 1)",qs:[
+["Which is a main idea of the article?","YouTube leads for reasons such as being user-oriented and well-timed","Chen went to John Hersey High School","Hurley’s father was a financial consultant","The friends went to a dinner party in 2005"],
+["Which is a main idea of the article?","The PayPal bonuses enabled them to start a business","PayPal was sold for $1.54 billion","Chen lived in Taiwan until age eight","Hurley has an older sister"],
+["Which is a main idea of the article?","YouTube meets a need and helps people connect","YouTube once gave away an iPod Nano daily","YouTube has old ’80s music videos","Hurley flew to California for an interview"]]}
+];
+
+const $=id=>document.getElementById(id),ABC="ABCD";
+const qs=$("qs"),sheet=$("sheet");
+let list=[],done=false,warned=false,current=0;
+
+function el(tag,cls,text){
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  if(text!==undefined)e.textContent=text;
+  return e;
+}
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function build(){
+  list=[];done=warned=false;current=0;
+  qs.replaceChildren();sheet.replaceChildren();
+  parts.forEach((part,p)=>{
+    qs.append(el("h2","",part.title));
+    if(part.passage)$("read").textContent=part.passage;
+    part.qs.forEach(([text,...opts])=>{
+      const i=list.length,order=shuffle([0,1,2,3]);
+      const q={part:p,answer:order.indexOf(0),pick:null,box:el("div","q"),row:el("div","row"),lines:[],bubs:[]};
+      q.box.append(el("b","",(i+1)+". "+text));
+      const num=el("button","num",i+1);
+      num.type="button";
+      num.onclick=()=>qs.scrollTo({top:q.box.offsetTop-8,behavior:"smooth"});
+      q.row.append(num);
+      order.forEach((k,j)=>{
+        const line=el("div","",ABC[j]+") "+opts[k]);
+        q.lines.push(line);q.box.append(line);
+        const b=el("button","bub");
+        b.type="button";
+        b.append(el("span","",ABC[j]));
+        b.setAttribute("aria-label","Question "+(i+1)+", "+ABC[j]);
+        b.setAttribute("aria-pressed","false");
+        pencil(b,q,j);
+        q.bubs.push(b);q.row.append(b);
+      });
+      list.push(q);qs.append(q.box);sheet.append(q.row);
+    });
+  });
+  qs.scrollTop=sheet.scrollTop=$("read").scrollTop=0;
+  setTool(false);
+  $("go").textContent="تسليم";
+  $("msg").textContent="ظلّل بإصبعك مثل القلم، وللمسح اختار الممحاة.";
+  list[0].row.classList.add("now");
+  progress();
+}
+let erasing=false;
+function setTool(e){
+  erasing=e;
+  $("pen").setAttribute("aria-pressed",String(!e));
+  $("rubber").setAttribute("aria-pressed",String(e));
+}
+$("pen").onclick=()=>setTool(false);
+$("rubber").onclick=()=>setTool(true);
+$("toggle").onclick=()=>{
+  const r=$("read");
+  r.hidden=!r.hidden;
+  $("toggle").textContent=r.hidden?"إظهار القطعة":"إخفاء القطعة";
+};
+const wipe=b=>b.ctx.clearRect(0,0,84,84);
+// Graphite: many small random grains around the pencil tip.
+function dab(c,x,y){
+  c.globalCompositeOperation=erasing?"destination-out":"source-over";
+  if(erasing){c.beginPath();c.arc(x,y,24,0,7);c.fill();return;}
+  c.fillStyle="rgba(38,40,48,.55)";
+  for(let i=0;i<110;i++){
+    const a=Math.random()*6.283,r=Math.sqrt(Math.random())*22;
+    c.fillRect(x+Math.cos(a)*r,y+Math.sin(a)*r,2.4,2.4);
+  }
+}
+function coverage(c){
+  const d=c.getImageData(0,0,84,84).data;
+  let n=0;
+  for(let i=3;i<d.length;i+=16)if(d[i]>90)n++;
+  return n/(d.length/16);
+}
+function settle(q,j){
+  const b=q.bubs[j];
+  if(coverage(b.ctx)>=.08){
+    q.bubs.forEach((o,k)=>{if(k!==j)wipe(o);});
+    q.pick=j;
+  }else{
+    wipe(b);
+    if(q.pick===j)q.pick=null;
+  }
+  q.bubs.forEach((o,k)=>o.setAttribute("aria-pressed",String(q.pick===k)));
+  warned=false;
+  progress();
+}
+function pencil(b,q,j){
+  const cv=el("canvas");
+  cv.width=cv.height=84;
+  b.append(cv);
+  const c=b.ctx=cv.getContext("2d",{willReadFrequently:true});
+  c.beginPath();c.arc(42,42,39,0,7);c.clip();
+  let last=null;
+  const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*84/r.width,(e.clientY-r.top)*84/r.height];};
+  b.onpointerdown=e=>{
+    if(done)return;
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    last=at(e);dab(c,...last);
+  };
+  b.onpointermove=e=>{
+    if(!last)return;
+    const p=at(e),steps=Math.ceil(Math.hypot(p[0]-last[0],p[1]-last[1])/7);
+    for(let i=1;i<=steps;i++)dab(c,last[0]+(p[0]-last[0])*i/steps,last[1]+(p[1]-last[1])*i/steps);
+    last=p;
+  };
+  b.onpointerup=b.onpointercancel=()=>{if(last){last=null;settle(q,j);}};
+  b.onclick=e=>{if(!done&&e.detail===0){dab(c,42,42);settle(q,j);}};
+}
+function progress(){
+  $("count").textContent=list.filter(q=>q.pick!==null).length+" / "+list.length;
+}
+// The sheet follows the question being read.
+qs.addEventListener("scroll",()=>{
+  let i=list.findIndex(q=>q.box.offsetTop+q.box.offsetHeight>qs.scrollTop+60);
+  if(i<0)i=list.length-1;
+  if(i===current)return;
+  list[current].row.classList.remove("now");
+  current=i;
+  list[i].row.classList.add("now");
+  sheet.scrollTo({top:list[i].row.offsetTop-84,behavior:"smooth"});
+},{passive:true});
+
+$("go").onclick=()=>{
+  if(done){build();return;}
+  const left=list.filter(q=>q.pick===null);
+  if(left.length&&!warned){
+    warned=true;
+    $("msg").textContent="باقي "+left.length+" بدون إجابة. اضغط تسليم مرة ثانية إذا تريد التصحيح.";
+    qs.scrollTo({top:left[0].box.offsetTop-8,behavior:"smooth"});
+    return;
+  }
+  done=true;
+  let score=0;
+  const by=parts.map(()=>0);
+  list.forEach(q=>{
+    q.lines[q.answer].classList.add("right");
+    q.bubs[q.answer].classList.add("right");
+    if(q.pick===q.answer){score++;by[q.part]++;}
+    else if(q.pick!==null){
+      q.lines[q.pick].classList.add("wrong");
+      q.bubs[q.pick].classList.add("wrong");
+    }
+  });
+  $("msg").textContent="نتيجتك "+score+" من "+list.length+" ("+Math.round(score/list.length*100)+"%) – الأقسام: "+by.map((n,p)=>(p+1)+": "+n+"/"+parts[p].qs.length).join("، ");
+  $("go").textContent="إعادة";
+};
+build();
+</script>
+</body>
+</html>
